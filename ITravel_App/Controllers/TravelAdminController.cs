@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 
 namespace ITravel_App.Controllers
 {
-    [Authorize(Roles = "Admin")]
+   // [Authorize(Roles = "Admin")]
     [Route("api/[controller]")]
     [ApiController]
     public class TravelAdminController : Controller
@@ -616,6 +616,44 @@ namespace ITravel_App.Controllers
         public async Task<IActionResult> GetTrip_Prices([FromQuery] long trip_id)
         {
             return Ok(await _adminService.GetTrip_Prices(trip_id));
+        }
+
+
+        /// <summary>
+        // Get Trip's prices  details
+        /// </summary>
+
+        /// <returns>Trip's prices details</returns>
+        /// /// <remarks>
+        /// Sample request:
+        ///
+        ///  /api/TravelAdmin/GetTrip_PricesDetails
+        ///
+        /// </remarks>
+        ///
+        [HttpPost("GetTrip_PricesDetails")]
+        public async Task<IActionResult> GetTrip_PricesDetails([FromQuery] long trip_id)
+        {
+            return Ok(await _adminService.GetTrip_PricesDetails(trip_id));
+        }
+
+        /// <summary>
+        // Add new pickup's translation to trip
+        /// </summary>
+
+        /// <returns>success response</returns>
+        /// /// <remarks>
+        /// Sample request:
+        ///
+        ///  /api/TravelAdmin/SaveTripPickupsTranslations
+        ///
+        /// </remarks>
+        ///
+        [HttpPost("SavePriceDetails")]
+        public IActionResult SavePriceDetails(PricesDeatilsReq row)
+        {
+ 
+            return Ok(_adminService.SavePriceDetails(row));
         }
 
         /// <summary>

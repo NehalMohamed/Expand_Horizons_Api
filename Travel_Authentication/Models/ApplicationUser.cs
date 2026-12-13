@@ -11,5 +11,6 @@ namespace Travel_Authentication.Models
         public string? GoogleId { get; set; }
         public string? RefreshToken { get; set; }
         public DateTime? RefreshTokenExpiryTime { get; set; }
+        public bool? isGuest { get; set; }
     }
 }

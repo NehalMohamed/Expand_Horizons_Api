@@ -147,4 +147,7 @@
   <data name="GoogleAccountRedirect" xml:space="preserve">
     <value>Its Google Account , Please Login with Gmail</value>
   </data>
+  <data name="LoginAccountRedirect" xml:space="preserve">
+    <value>It is Not Guest Account, This email is already registered with an account. Please log in using your email and password.</value>
+  </data>
 </root>

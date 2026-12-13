@@ -31,50 +31,73 @@ namespace ITravelApp.Data
         }
         #region destination
         //get destinations with trip types
-        public  List<DestinationWithTypes> GetDestinationsWithTypes(string lang,int categoryId)
+        public List<DestinationWithTypes> GetDestinationsWithTypes(string lang, int categoryId)
         {
             try
             {
-                var records =  _db.destinationwithtriptypes.Where(wr => wr.lang_code!.ToLower() == lang.ToLower() && 
-                                                    wr.parent_id == 0 &&
-                                                    (wr.tripcategoryid == null || wr.tripcategoryid == 0 || wr.tripcategoryid == categoryId) &&
-                                                    wr.active == true).ToList();
-                              
-                   return records.GroupBy(grp => new
-                              {
-                                  grp.destination_id,
-                                  grp.dest_code,
-                                  grp.dest_default_name,
-                                  grp.active,
-                                  grp.dest_description,
-                                  grp.lang_code,
-                                  grp.country_code,
-                                  grp.id,
-                                  grp.dest_name,
-                                  grp.route
+                //var records =  _db.destinationwithtriptypes.Where(wr => wr.lang_code!.ToLower() == lang.ToLower() && 
+                //                                    wr.parent_id == 0 &&
+                //                                    (wr.tripcategoryid == null || wr.tripcategoryid == 0 || wr.tripcategoryid == categoryId) &&
+                //                                    wr.active == true).
+                //                                    OrderBy(o => o.dest_default_name)
+                //                                    .ThenByDescending(o => o.triptypeid).ToList();
+                var defaultLang = "en";
+                var selectedLang = lang?.ToLower() ?? defaultLang;
 
-                              }).Select(s => new DestinationWithTypes
-                              {
-                                  lang_code = s.Key.lang_code,
-                                  active = s.Key.active,
-                                  country_code = s.Key.country_code,
-                                  destination_id = s.Key.destination_id,
-                                  dest_code = s.Key.dest_code,
-                                  dest_default_name = s.Key.dest_default_name,
-                                  dest_description =    s.Key.dest_description,
-                                  dest_name = s.Key.dest_name,
-                                  id = s.Key.id,
-                                  route=s.Key.route,
-                                  TripTypes = records.Where(wr => wr.destination_id == s.Key.destination_id &&
-                                     wr.triptypeid.HasValue).Select(c => new TripTypesAll
-                                     {
-                                         id = c.triptypeid ?? 0,
-                                         type_code = c.type_code ?? string.Empty,
-                                         type_name = c.type_name ?? string.Empty,
-                                         trip_category_id = c.tripcategoryid ?? 0
-                                     }).ToList()
-                              }).ToList();
-                             
+                var query = _db.destinationwithtriptypes.Where(wr =>
+                    wr.parent_id == 0 &&
+                    (wr.tripcategoryid == null || wr.tripcategoryid == 0 || wr.tripcategoryid == categoryId) &&
+                    wr.active == true
+                );
+
+                var langExists = query.Any(wr =>
+                    wr.lang_code!.ToLower() == selectedLang);
+
+                if (!langExists)
+                {
+                    selectedLang = defaultLang;
+                }
+
+                var records = query
+                    .Where(wr => wr.lang_code!.ToLower() == selectedLang)
+                    .OrderBy(o => o.dest_default_name)
+                    .ThenByDescending(o => o.triptypeid)
+                    .ToList();
+                return records.GroupBy(grp => new
+                {
+                    grp.destination_id,
+                    grp.dest_code,
+                    grp.dest_default_name,
+                    grp.active,
+                    grp.dest_description,
+                    grp.lang_code,
+                    grp.country_code,
+                    grp.id,
+                    grp.dest_name,
+                    grp.route
+
+                }).Select(s => new DestinationWithTypes
+                {
+                    lang_code = s.Key.lang_code,
+                    active = s.Key.active,
+                    country_code = s.Key.country_code,
+                    destination_id = s.Key.destination_id,
+                    dest_code = s.Key.dest_code,
+                    dest_default_name = s.Key.dest_default_name,
+                    dest_description = s.Key.dest_description,
+                    dest_name = s.Key.dest_name,
+                    id = s.Key.id,
+                    route = s.Key.route,
+                    TripTypes = records.Where(wr => wr.destination_id == s.Key.destination_id &&
+                       wr.triptypeid.HasValue).Select(c => new TripTypesAll
+                       {
+                           id = c.triptypeid ?? 0,
+                           type_code = c.type_code ?? string.Empty,
+                           type_name = c.type_name ?? string.Empty,
+                           trip_category_id = c.tripcategoryid ?? 0
+                       }).ToList()
+                }).ToList();
+
                 //return records;
 
             }
@@ -145,7 +168,7 @@ namespace ITravelApp.Data
                     })
                     .ToList();
 
-               
+
                 var neededDestinations = new HashSet<int?>();
 
                 foreach (var destId in tripDestinations)
@@ -188,7 +211,7 @@ namespace ITravelApp.Data
                               select new DestinationResponse
                               {
                                   destination_id = dest.destination_id,
-                                  id = (int) dest.id!,
+                                  id = (int)dest.id!,
                                   country_code = dest.country_code,
                                   active = dest.active,
                                   dest_code = dest.dest_code,
@@ -236,12 +259,12 @@ namespace ITravelApp.Data
                     parent_id = s.Key.parent_id,
                     order = s.Key.order,
                 }).ToList();
-               
+
                 var result = GetDestination_TreeMain(main.ToList(), 0)
 
-                
+
                 .ToList();
-              
+
                 return result;
             }
             catch (Exception ex)
@@ -250,7 +273,7 @@ namespace ITravelApp.Data
             }
         }
 
-       
+
         public List<DestinationTree> GetDestination_TreeMain(List<DestinationResponse> lst, int? parentId)
         {
 
@@ -308,7 +331,7 @@ namespace ITravelApp.Data
                             .Where(wr => wr.lang_code.ToLower() == lang_code.ToLower())
                             on TFAC.facility_id equals TRANS.facility_id
                         join FACM in _db.facility_mains
-                            .Where(wr => wr.active == true && wr.is_extra ==  (isExtra == false ? wr.is_extra : isExtra) && wr.is_obligatory == (is_obligatory == false ? wr.is_obligatory : is_obligatory))
+                            .Where(wr => wr.active == true && wr.is_extra == (isExtra == false ? wr.is_extra : isExtra) && wr.is_obligatory == (is_obligatory == false ? wr.is_obligatory : is_obligatory))
                             on TFAC.facility_id equals FACM.id
                         select new TripFacility
                         {
@@ -321,7 +344,7 @@ namespace ITravelApp.Data
                             pricing_type = FACM.pricing_type,
                             is_obligatory = FACM.is_obligatory
                         };
-               
+
                 return result.ToList();
             }
             catch (Exception ex)
@@ -356,7 +379,7 @@ namespace ITravelApp.Data
         }
 
 
-       
+
 
 
         //check if trip exist in wish list table or not
@@ -388,10 +411,28 @@ namespace ITravelApp.Data
         {
             try
             {
-                var trips = await _db.tripwithdetails
-                    .Where(wr => wr.lang_code.ToLower() == req.lang_code.ToLower() &&
-                                 wr.show_in_top == true) 
-                                  
+                //var trips = await _db.tripwithdetails
+                //    .Where(wr => wr.lang_code.ToLower() == req.lang_code.ToLower() &&
+                //                 wr.show_in_top == true) 
+
+                //    .OrderBy(o => o.trip_order)
+                //    .ToListAsync();
+                var lang = req.lang_code?.ToLower() ?? "en";
+                var defaultLang = "en";
+
+                var query = _db.tripwithdetails
+                    .Where(wr => wr.show_in_top == true);
+
+                var langExists = await query.AnyAsync(wr =>
+                    wr.lang_code.ToLower() == lang);
+
+                if (!langExists)
+                {
+                    lang = defaultLang;
+                }
+
+                var trips = await query
+                    .Where(wr => wr.lang_code.ToLower() == lang)
                     .OrderBy(o => o.trip_order)
                     .ToListAsync();
                 return trips.Select(s => MapToTripsAll(s, req.currency_code, req.client_id)).ToList();
@@ -409,28 +450,48 @@ namespace ITravelApp.Data
         {
             try
             {
-                var trips = await _db.tripwithdetails
-                    .Where(wr => wr.lang_code.ToLower() == req.lang_code.ToLower() &&
-                                // wr.trip_type == (req.trip_type == 0 ? wr.trip_type : req.trip_type) &&
-                                  wr.trip_category == (req.trip_category == 0 ? wr.trip_category : req.trip_category) &&
-                                    wr.show_in_top == (req.show_in_top == false ? wr.show_in_top : req.show_in_top) &&
-                                     (req.trip_types == null ||
-                                         req.trip_types.Count == 0 ||
-                                         req.trip_types.Contains(wr.trip_type)) &&
-                                        (req.destination_lst == null ||
-                                         req.destination_lst.Count == 0 ||
-                                         req.destination_lst.Contains(wr.destination_id)) &&
-                                 // wr.destination_id == (req.destination_id == 0 ? wr.destination_id : req.destination_id) &&
-                                 // wr.currency_code.ToLower() == req.currency_code.ToLower() &&
-                                 //(string.IsNullOrEmpty(wr.currency_code) || wr.currency_code.ToLower() == req.currency_code.ToLower()) &&
-                                 //(string.IsNullOrEmpty(wr.transfer_currency) || wr.transfer_currency.ToLower() == req.currency_code.ToLower()) &&
-                                 wr.show_in_slider == (req.show_in_slider == false ? wr.show_in_slider : req.show_in_slider))
+                //var trips = await _db.tripwithdetails
+                //    .Where(wr => wr.lang_code.ToLower() == req.lang_code.ToLower() &&
+                //                // wr.trip_type == (req.trip_type == 0 ? wr.trip_type : req.trip_type) &&
+                //                  wr.trip_category == (req.trip_category == 0 ? wr.trip_category : req.trip_category) &&
+                //                    wr.show_in_top == (req.show_in_top == false ? wr.show_in_top : req.show_in_top) &&
+                //                     (req.trip_types == null ||
+                //                         req.trip_types.Count == 0 ||
+                //                         req.trip_types.Contains(wr.trip_type)) &&
+                //                        (req.destination_lst == null ||
+                //                         req.destination_lst.Count == 0 ||
+                //                         req.destination_lst.Contains(wr.destination_id)) &&
+
+                //                 wr.show_in_slider == (req.show_in_slider == false ? wr.show_in_slider : req.show_in_slider))
+                //    .OrderBy(o => o.trip_order)
+                //    .ToListAsync();
+                var lang = req.lang_code?.ToLower() ?? "en";
+                var defaultLang = "en";
+
+                var query = _db.tripwithdetails.Where(wr =>
+                    wr.trip_category == (req.trip_category == 0 ? wr.trip_category : req.trip_category) &&
+                    wr.show_in_top == (req.show_in_top == false ? wr.show_in_top : req.show_in_top) &&
+                    (req.trip_types == null ||
+                     req.trip_types.Count == 0 ||
+                     req.trip_types.Contains(wr.trip_type)) &&
+                    (req.destination_lst == null ||
+                     req.destination_lst.Count == 0 ||
+                     req.destination_lst.Contains(wr.destination_id)) &&
+                    wr.show_in_slider == (req.show_in_slider == false ? wr.show_in_slider : req.show_in_slider)
+                );
+
+                var langExists = await query.AnyAsync(wr =>
+                    wr.lang_code.ToLower() == lang);
+
+                if (!langExists)
+                {
+                    lang = defaultLang;
+                }
+
+                var trips = await query
+                    .Where(wr => wr.lang_code.ToLower() == lang)
                     .OrderBy(o => o.trip_order)
                     .ToListAsync();
-
-                //return trips.Select(s => MapToTripsAll(s, req.currency_code, req.client_id))
-                //            .Where(wr => wr.trip_min_price >= req.min_price && wr.trip_min_price <= req.max_price)
-                //    .ToList();
 
                 var result = trips
     .Select(s => MapToTripsAll(s, req.currency_code, req.client_id));
@@ -441,7 +502,7 @@ namespace ITravelApp.Data
                         wr.trip_min_price >= req.min_price &&
                         wr.trip_min_price <= req.max_price.Value);
                 }
-                return  result.ToList();;
+                return result.ToList(); ;
             }
             catch (Exception ex)
             {
@@ -454,18 +515,33 @@ namespace ITravelApp.Data
         {
             try
             {
-                var trips = await _db.tripwithdetails
-                    .Where(wr => wr.lang_code.ToLower() == req.lang_code.ToLower() &&
-                                 wr.trip_id == req.trip_id &&
-                                 wr.trip_type == (req.trip_type == 0 ? wr.trip_type : req.trip_type)
-                                 //&& wr.currency_code.ToLower() == req.currency_code.ToLower()
-                                 //(string.IsNullOrEmpty(wr.currency_code) || wr.currency_code.ToLower() == req.currency_code.ToLower())
-                                 //&& (string.IsNullOrEmpty(wr.transfer_currency) || wr.transfer_currency.ToLower() == req.currency_code.ToLower())
+                //var trips = await _db.tripwithdetails
+                //    .Where(wr => wr.lang_code.ToLower() == req.lang_code.ToLower() &&
+                //                 wr.trip_id == req.trip_id &&
+                //                 wr.trip_type == (req.trip_type == 0 ? wr.trip_type : req.trip_type)
+                //                 )
+                //    .ToListAsync();
+                var lang = req.lang_code?.ToLower() ?? "en";
+                var defaultLang = "en";
 
-                                 )
+                var query = _db.tripwithdetails.Where(wr =>
+                    wr.trip_id == req.trip_id &&
+                    wr.trip_type == (req.trip_type == 0 ? wr.trip_type : req.trip_type)
+                );
+
+                var langExists = await query.AnyAsync(wr =>
+                    wr.lang_code.ToLower() == lang);
+
+                if (!langExists)
+                {
+                    lang = defaultLang;
+                }
+
+                var trips = await query
+                    .Where(wr => wr.lang_code.ToLower() == lang)
                     .ToListAsync();
                 var result = trips.Select(s => MapToTripsAll(s, req.currency_code, req.client_id)).ToList();
-               
+
                 if (result != null)
                 {
                     return result.SingleOrDefault();
@@ -477,19 +553,35 @@ namespace ITravelApp.Data
                 return new TripsAll();
             }
         }
-        
-        
+
+
         //get wish list for Specific client
         public async Task<List<TripsAll>> GetClientWishList(ClientWishListReq req)
         {
             try
             {
-                var trips = await _db.tripwithdetails
-                     .Where(wr => wr.lang_code == req.lang_code &&
-                                   // wr.currency_code.ToLower() == req.currency_code.ToLower() && 
-                                   //(string.IsNullOrEmpty(wr.currency_code) || wr.currency_code.ToLower() == req.currency_code.ToLower()) &&
-                                   //&& (string.IsNullOrEmpty(wr.transfer_currency) || wr.transfer_currency.ToLower() == req.currency_code.ToLower()) &&
-                                   wr.trip_type == (req.trip_type == 0 ? wr.trip_type : req.trip_type))
+                //var trips = await _db.tripwithdetails
+                //     .Where(wr => wr.lang_code == req.lang_code &&
+                //                   wr.trip_type == (req.trip_type == 0 ? wr.trip_type : req.trip_type))
+
+
+                var lang = req.lang_code?.ToLower() ?? "en";
+                var defaultLang = "en";
+
+                var query = _db.tripwithdetails.Where(wr =>
+                    wr.trip_type == (req.trip_type == 0 ? wr.trip_type : req.trip_type)
+                );
+
+                var langExists = await query.AnyAsync(wr =>
+                    wr.lang_code.ToLower() == lang);
+
+                if (!langExists)
+                {
+                    lang = defaultLang;
+                }
+
+                var trips = await query
+                    .Where(wr => wr.lang_code.ToLower() == lang)
                      .Join(_db.trips_wishlists.Where(wr => wr.client_id == req.client_id),
                                     TRIP => new { TRIP.trip_id },
                                     WSH => new { WSH.trip_id },
@@ -569,7 +661,7 @@ namespace ITravelApp.Data
                     imgs = GetImgsByTrip(s.trip_id).Result,
                     trip_category_code = s.trip_category_code,
                     trip_category_name = s.trip_category_name,
-                   trip_type_name=s.trip_type_name,
+                    trip_type_name = s.trip_type_name,
                     trip_code_auto = s.trip_code_auto,
                     cancelation_policy = s.cancelation_policy,
                     release_days = s.release_days,
@@ -642,7 +734,7 @@ namespace ITravelApp.Data
                 trip_not_includes = s.trip_not_includes,
                 trip_category_name = s.trip_category_name,
                 trip_category_code = s.trip_category_code,
-                trip_type_name=s.trip_type_name,
+                trip_type_name = s.trip_type_name,
                 trip_code_auto = s.trip_code_auto,
                 cancelation_policy = s.cancelation_policy,
                 release_days = s.release_days,
@@ -672,6 +764,21 @@ namespace ITravelApp.Data
             };
         }
 
+        //get trip prices details
+        public async Task<List<trip_prices_detail>> GetTrip_PricesDetails(string? currency_code, long? trip_id)
+        {
+          
+            try
+            {
+                return await _db.trip_prices_details
+                    .Where(wr => wr.trip_id == trip_id && wr.currency_code!.ToLower() == currency_code!.ToLower()).ToListAsync();
+              
+            }
+            catch (Exception ex)
+            {
+                return new List<trip_prices_detail>();
+            }
+        }
         public List<Child_Prices> GetChild_Prices(string? currency_code, long? trip_id, decimal? adult_price)
         {
             /// <summary>
@@ -695,7 +802,7 @@ namespace ITravelApp.Data
                 return new List<Child_Prices>();
             }
         }
-       
+
         //get trips which shown in home page slider
         public async Task<List<tripwithdetail>> GetTripsForSlider(TripsReq req)
         {
@@ -731,7 +838,7 @@ namespace ITravelApp.Data
             {
                 var result = await _db.trip_pickups_mains.Where(wr => wr.trip_id == req.trip_id && wr.trip_type == req.trip_type)
                                    .Join(_db.trip_pickups_translations.Where(wr => wr.lang_code.ToLower() == req.lang_code.ToLower()),
-                                        MAIN => new { trip_pickup_id = (long?) MAIN.id },
+                                        MAIN => new { trip_pickup_id = (long?)MAIN.id },
                                         TRANS => new { TRANS.trip_pickup_id },
                                         (MAIN, TRANS) => new TripsPickupResponse
                                         {
@@ -962,11 +1069,11 @@ namespace ITravelApp.Data
                         trip_return_datestr = result.trip_return_datestr,
                         child_ages = result.child_ages,
                         pricing_type = result.pricing_type,
-                        drop_address=result.drop_address,
-                        drop_lat=result.drop_lat,
-                        drop_long=result.drop_long,
-                        pickup_lat=result.pickup_lat,
-                        pickup_long=result.pickup_long,
+                        drop_address = result.drop_address,
+                        drop_lat = result.drop_lat,
+                        drop_long = result.drop_long,
+                        pickup_lat = result.pickup_lat,
+                        pickup_long = result.pickup_long,
                         extras = GetExtraAssignedToBooking(result.booking_id, req.lang_code, false).ToList(),
                         extras_obligatory = GetExtraAssignedToBooking(result.booking_id, req.lang_code, true).ToList()
                     };
@@ -981,9 +1088,9 @@ namespace ITravelApp.Data
 
         //used to cancel booking for specific user
         //status of cancel = 3
-        public async Task<ResponseCls> CancelBooking(long? booking_id,string? client_id)
+        public async Task<ResponseCls> CancelBooking(long? booking_id, string? client_id)
         {
-            ResponseCls response = new ();
+            ResponseCls response = new();
             try
             {
                 var booking = await _db.trips_bookings.Where(wr => wr.id == booking_id && wr.client_id == client_id).SingleOrDefaultAsync();
@@ -1134,7 +1241,7 @@ namespace ITravelApp.Data
                         trip_code = booking.trip_code,
                         trip_datestr = booking.trip_date?.ToString("yyyy-MM-dd"),
                         trip_name = _trans != null ? _trans.category_name : "Limousine",
-                       // trip_name = booking.vehicle_id == 1 ? "Limousine" : "Shuttle Bus",
+                        // trip_name = booking.vehicle_id == 1 ? "Limousine" : "Shuttle Bus",
                         client_name = booking.client_name,
                         trip_id = booking.trip_id,
                         trip_type = booking.trip_type,
@@ -1337,7 +1444,7 @@ namespace ITravelApp.Data
         public ResponseCls SaveClientBooking(BookingCls row)
         {
             long maxId = 0;
-            ResponseCls response = new ();
+            ResponseCls response = new();
             try
             {
                 // booking code looks like BK-TRIP_22-20250915 (trip code _ now date)
@@ -1372,15 +1479,15 @@ namespace ITravelApp.Data
                     //child_ages saved as string with seperate comma
                     child_ages = row.childAgesArr != null ? string.Join(",", row.childAgesArr) : row.child_ages,
                     pricing_type = row.pricing_type,
-                    pickup_long=row.pickup_long,
-                    pickup_lat=row.pickup_lat,
-                    drop_long=row.drop_long,
-                    drop_address=row.drop_address,
-                    drop_lat=row.drop_lat,
+                    pickup_long = row.pickup_long,
+                    pickup_lat = row.pickup_lat,
+                    drop_long = row.drop_long,
+                    drop_address = row.drop_address,
+                    drop_lat = row.drop_lat,
                     trip_return_date = row.trip_return_dateStr != null ? DateTime.ParseExact(row.trip_return_dateStr, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture) : null,
-                    route_distance=row.route_distance,
-                    route_price=row.route_price,
-                    vehicle_id=row.vehicle_id,
+                    route_distance = row.route_distance,
+                    route_price = row.route_price,
+                    vehicle_id = row.vehicle_id,
 
                 };
                 // booking.total_price = CalculateBookingPrice(booking.trip_id, booking.total_pax, booking.child_num, row.currency_code);
@@ -1405,7 +1512,7 @@ namespace ITravelApp.Data
                     //save Obligatory Extra List automatic after save Booking for first time
                     row.id = booking.id;
                     var result = CheckObligatoryExtraAndCalcPrice(row);
-                    response = new ResponseCls { errors = result.errors, success = result.success, idOut = booking.id, msg = result.success == false ? result.msg : _localizer["BookingMsg"],refOut=booking.booking_code };
+                    response = new ResponseCls { errors = result.errors, success = result.success, idOut = booking.id, msg = result.success == false ? result.msg : _localizer["BookingMsg"], refOut = booking.booking_code };
                 }
                 else
                 {
@@ -1481,36 +1588,36 @@ namespace ITravelApp.Data
 
         public List<TripFacility> GetTrip_Extra_Mains(TripExtraReq req)
         {
-                try
-                {
-                    var result =
-                            from TFAC in _db.trip_facilities
-                                .Where(wr => wr.trip_id == req.trip_id)
-                            join TRANS in _db.facility_translations
-                                .Where(wr => wr.lang_code.ToLower() == req.lang_code.ToLower())
-                                on TFAC.facility_id equals TRANS.facility_id
-                            join FACM in _db.facility_mains
-                                .Where(wr => wr.active == true && wr.is_extra == req.isExtra && wr.is_obligatory == req.is_obligatory)
-                                on TFAC.facility_id equals FACM.id
-                            select new TripFacility
-                            {
-                                facility_desc = TRANS.facility_desc,
-                                facility_name = TRANS.facility_name,
-                                extra_price = FACM.extra_price,
-                                currency_code = FACM.currency_code,
-                                is_extra = FACM.is_extra,
-                                facility_id = TFAC.facility_id,
-                                pricing_type = FACM.pricing_type,
-                                is_obligatory = FACM.is_obligatory
-                            };
-                   
-                    return result.ToList();
-                }
-                catch (Exception ex)
-                {
-                    return null;
-                }
+            try
+            {
+                var result =
+                        from TFAC in _db.trip_facilities
+                            .Where(wr => wr.trip_id == req.trip_id)
+                        join TRANS in _db.facility_translations
+                            .Where(wr => wr.lang_code.ToLower() == req.lang_code.ToLower())
+                            on TFAC.facility_id equals TRANS.facility_id
+                        join FACM in _db.facility_mains
+                            .Where(wr => wr.active == true && wr.is_extra == req.isExtra && wr.is_obligatory == req.is_obligatory)
+                            on TFAC.facility_id equals FACM.id
+                        select new TripFacility
+                        {
+                            facility_desc = TRANS.facility_desc,
+                            facility_name = TRANS.facility_name,
+                            extra_price = FACM.extra_price,
+                            currency_code = FACM.currency_code,
+                            is_extra = FACM.is_extra,
+                            facility_id = TFAC.facility_id,
+                            pricing_type = FACM.pricing_type,
+                            is_obligatory = FACM.is_obligatory
+                        };
+
+                return result.ToList();
             }
+            catch (Exception ex)
+            {
+                return null;
+            }
+        }
 
         //add extras related to booking to db tables
         public ResponseCls AssignExtraToBooking(List<booking_extra> lst)
@@ -1607,26 +1714,71 @@ namespace ITravelApp.Data
                                  extra_price = FAC.extra_price,
                                  id = BOOK.id,
                                  is_obligatory = FAC.is_obligatory,
-                                 isExtra=FAC.is_extra,
+                                 isExtra = FAC.is_extra,
                                  pricing_type = FAC.pricing_type,
                                  //total_extra_price = FAC!.pricing_type == 1 ? (FAC!.extra_price  * BOOK.extra_count)  : FAC!.extra_price  
                              };
 
-                return result !=null ? result.ToList() : new List<BookingExtraCast>();
+                return result != null ? result.ToList() : new List<BookingExtraCast>();
             }
             catch (Exception ex)
             {
                 return new List<BookingExtraCast>();
             }
         }
-       
+
+        //get User's Booking Contact Data
+
+        public async Task<BookingContactInfoDto> GetBookingContactInfo(string client_id)
+        {
+            try
+            {
+                var bookings = await _db.trips_bookings.Where(wr => wr.booking_status==2)
+                               .AsNoTracking()
+                               .Where(w => w.client_id == client_id)
+                               .OrderByDescending(o => o.booking_date)
+                               .ThenByDescending(o => o.id)
+                               .Select(s => new BookingContactInfoDto
+                               {
+                                   client_name = s.client_name,
+                                   client_email = s.client_email,
+                                   client_phone = s.client_phone,
+                                   client_nationality = s.client_nationality
+                               })
+                               .Take(20)
+                               .ToListAsync();
+
+                if (!bookings.Any())
+                    return new BookingContactInfoDto();
+
+                var result = new BookingContactInfoDto
+                {
+                    client_name = bookings
+                        .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.client_name))?.client_name,
+
+                    client_email = bookings
+                        .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.client_email))?.client_email,
+
+                    client_phone = bookings
+                        .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.client_phone))?.client_phone,
+
+                    client_nationality = bookings
+                        .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.client_nationality))?.client_nationality
+                };
+                return result;
+            }
+            catch(Exception ex)
+            {
+                return new BookingContactInfoDto();
+            }
+        }
         //get bookings of specific user
         public async Task<List<BookingSummary>> GetMyBooking(LangReq req, string client_id)
         {
             try
             {
                 //get all booking except cancel which status =3
-                var records = await _db.bookingwithdetails.Where(wr => wr.client_id == client_id && wr.lang_code.ToLower() == req.lang_code.ToLower() && wr.currency_code.ToLower() == req.currency_code.ToLower() && wr.booking_status_id !=3).ToListAsync();
+                var records = await _db.bookingwithdetails.Where(wr => wr.client_id == client_id && wr.lang_code.ToLower() == req.lang_code.ToLower() && wr.currency_code.ToLower() == req.currency_code.ToLower() && wr.booking_status_id != 3).ToListAsync();
 
                 return records.Select(result => new BookingSummary
                 {
@@ -1648,7 +1800,7 @@ namespace ITravelApp.Data
                     client_nationality = result.client_nationality,
                     client_phone = result.client_phone,
                     currency_code = result.currency_code,
-                    default_img = _urls.BaseUrl + result.default_img,
+                    default_img = result.default_img,
                     gift_code = result.gift_code,
                     infant_num = result.infant_num,
                     lang_code = result.lang_code,
@@ -1936,17 +2088,17 @@ namespace ITravelApp.Data
                               from combined in TRNSAll.DefaultIfEmpty()               // LEFT JOIN
                               select new TransferCategoryAll
                               {
-                                  category_code= transfer.category_code,
-                                  category_name= transfer.category_name,
-                                  child_price= transfer.child_price,
-                                  currency_code= transfer.currency_code,
-                                  default_img=combined == null ? "" : _urls.BaseUrl +  combined.img_path,
-                                  id= transfer.id,
-                                  max_capacity= transfer.max_capacity,
-                                  max_price= transfer.max_price,
-                                  min_capacity= transfer.min_capacity,
-                                  min_price= transfer.min_price,
-                                  notes= transfer.notes
+                                  category_code = transfer.category_code,
+                                  category_name = transfer.category_name,
+                                  child_price = transfer.child_price,
+                                  currency_code = transfer.currency_code,
+                                  default_img = combined == null ? "" : _urls.BaseUrl + combined.img_path,
+                                  id = transfer.id,
+                                  max_capacity = transfer.max_capacity,
+                                  max_price = transfer.max_price,
+                                  min_capacity = transfer.min_capacity,
+                                  min_price = transfer.min_price,
+                                  notes = transfer.notes
                               };
                 return records.ToList();
             }
@@ -1954,7 +2106,7 @@ namespace ITravelApp.Data
             {
                 return null;
             }
-            
+
         }
 
         public async Task<transfer_category> getTransferById(int? category_id)
@@ -1963,7 +2115,8 @@ namespace ITravelApp.Data
             {
                 return await _db.transfer_categories.Where(wr => wr.id == category_id).SingleOrDefaultAsync();
 
-            }catch(Exception ex)
+            }
+            catch (Exception ex)
             {
                 return null;
             }

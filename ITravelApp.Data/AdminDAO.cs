@@ -1983,6 +1983,80 @@ namespace ITravelApp.Data
             }
             return response;
         }
+
+
+        //trip prices details 
+     
+        public async Task<List<trip_prices_detail>> GetTrip_PricesDetails(long? trip_id)
+        {
+            try
+            {
+                return await _db.trip_prices_details.Where(wr => wr.trip_id == trip_id).ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                return null;
+            }
+
+        }
+
+        //save price details
+        public ResponseCls SavePriceDetails(PricesDeatilsReq row)
+        {
+            ResponseCls response;
+            int maxId = 0;
+            try
+            {
+                trip_prices_detail price = new trip_prices_detail
+                {
+                    id = row.id,
+                    currency_code = row.currency_code,
+                    notes = row.notes,
+                    price=row.price,
+                    title=row.title,
+                    trip_id=row.trip_id
+
+                };
+                if (row.isDelete == true)
+                {
+                    _db.Remove(price);
+                    _db.SaveChanges();
+                    return new ResponseCls { errors = null, success = true };
+                }
+
+                if (row.id == 0)
+                {
+                    //check duplicate validation
+                    var result = _db.trip_prices_details.Where(wr => wr.trip_id == price.trip_id && wr.title == price.title &&  wr.currency_code == price.currency_code).SingleOrDefault();
+                    if (result != null)
+                    {
+                        return new ResponseCls { success = false, errors = _localizer["DuplicateData"] };
+                    }
+                    if (_db.trip_prices_details.Count() > 0)
+                    {
+                        maxId = _db.trip_prices_details.Max(d => d.id);
+
+                    }
+                    price.id = maxId + 1;
+                    _db.trip_prices_details.Add(price);
+                    _db.SaveChanges();
+                }
+                else
+                {
+                    
+                    _db.trip_prices_details.Update(price);
+                    _db.SaveChanges();
+                }
+
+                response = new ResponseCls { errors = null, success = true, idOut = price.id };
+            }
+            catch (Exception ex)
+            {
+                response = new ResponseCls { errors = _localizer["CheckAdmin"], success = false, idOut = 0 };
+            }
+            return response;
+        }
+
         #endregion
 
         #region "transfer"

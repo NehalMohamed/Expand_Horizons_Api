@@ -25,5 +25,6 @@ namespace Travel_Authentication.Models
         public required string lang { get; set; }
         public string? Role { get; set; }
         public bool? sendOffers { get; set; }
+        public bool? isGuest { get; set; }
     }
 }

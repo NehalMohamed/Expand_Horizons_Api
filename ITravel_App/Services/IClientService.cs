@@ -34,9 +34,12 @@ namespace ITravel_App.Services
         public Task<List<TripsAll>> GetClientWishList(ClientWishListReq req);
         public ResponseCls AddTripToWishList(TripsWishlistReq row);
         public Task<int> GetWishListCount(string client_id);
+
+        public Task<List<trip_prices_detail>> GetTrip_PricesDetails(string? currency_code, long? trip_id);
         #endregion
 
         #region "booking"
+        public  Task<BookingContactInfoDto> GetBookingContactInfo(string client_id);
         public Task<int> GetMyBookingCount(string client_id);
         public Task<List<BookingSummary>> GetMyBooking(LangReq req, string client_id);
         public ResponseCls SaveClientBooking(BookingCls row);

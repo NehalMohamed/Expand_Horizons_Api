@@ -69,7 +69,7 @@ namespace ITravel_App.Controllers
                     });
                 }
 
-               // await _repository.ImportTripsAsync(trips);
+               await _repository.ImportTripsAsync(trips);
 
                 return Ok(new
                 {

@@ -62,6 +62,11 @@ namespace ITravel_App.Services
             return  _clientDAO.ConvertCurrency(amount, toCurr);
         }
 
+        public Task<BookingContactInfoDto> GetBookingContactInfo(string client_id)
+        {
+            return _clientDAO.GetBookingContactInfo(client_id);
+        }
+
         public Task<BookingSummary> GetBookingWithDetails(BookingReq req)
         {
             return _clientDAO.GetBookingWithDetails(req);
@@ -165,6 +170,11 @@ namespace ITravel_App.Services
         public List<TripFacility> GetTrip_Extra_Mains(TripExtraReq req)
         {
             return _clientDAO.GetTrip_Extra_Mains(req);
+        }
+
+        public Task<List<trip_prices_detail>> GetTrip_PricesDetails(string? currency_code, long? trip_id)
+        {
+            return _clientDAO.GetTrip_PricesDetails(currency_code, trip_id);
         }
 
         public Task<int> GetWishListCount(string client_id)

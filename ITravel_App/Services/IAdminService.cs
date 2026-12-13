@@ -58,6 +58,8 @@ namespace ITravel_App.Services
         public List<FacilityWithTranslationGrp> GetFacilityWithTranslation();
 
         public List<FacilityAllWithSelect> GetFacilityAllWithSelect(long? trip_id);
+        public ResponseCls SavePriceDetails(PricesDeatilsReq row);
+        public Task<List<trip_prices_detail>> GetTrip_PricesDetails(long? trip_id);
         #endregion
 
         #region "booking"

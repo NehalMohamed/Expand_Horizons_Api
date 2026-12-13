@@ -16,4 +16,6 @@ public partial class exchange_rate
     public DateTime created_at { get; set; }
 
     public string? currency_code { get; set; }
+
+    public virtual currency currency { get; set; } = null!;
 }

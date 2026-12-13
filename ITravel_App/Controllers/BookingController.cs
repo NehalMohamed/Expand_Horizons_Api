@@ -367,6 +367,25 @@ namespace ITravel_App.Controllers
         //         success = true
         //     });
         // }
+
+        /// <summary>
+        /// Get user's contact Info
+        /// </summary>
+
+        /// <returns>booking contact details</returns>
+        /// /// <remarks>
+        /// Sample request:
+        ///
+        /// /api/Booking/GetBookingContactInfo
+        ///
+        /// </remarks>
+        /// <response code="200">Success response.</response>
+        [HttpPost("GetBookingContactInfo")]
+        public async Task<IActionResult> GetBookingContactInfo()
+        {
+            string? clientId = _loginUserData.client_id;
+            return Ok(await _clientService.GetBookingContactInfo(clientId));
+        }
         #endregion
         #region "POS"
 

@@ -20,7 +20,7 @@ namespace ITravel_App.Services.ExcelService
     "Trips",
     "Highlights",
     "Includes",
-    "Not Includes","not Forget","Additional Information"
+    "Not Includes","Not Forget","Additional Information"
 };
 
             foreach (var sheetName in requiredSheets)
@@ -43,7 +43,7 @@ namespace ITravel_App.Services.ExcelService
             var highlightsSheet = GetWorksheet(workbook, "Highlights");
             var includesSheet = GetWorksheet(workbook, "Includes");
             var notIncludesSheet = GetWorksheet(workbook, "Not Includes");
-            var notForgetSheet = GetWorksheet(workbook, "not Forget");
+            var notForgetSheet = GetWorksheet(workbook, "Not Forget");
             var additionalInformationSheet = GetWorksheet(workbook, "Additional Information");
 
             if (tripsSheet == null ||
@@ -146,9 +146,12 @@ namespace ITravel_App.Services.ExcelService
                             .GetString()
                             .Trim(),
 
-                        //ImportantInfo = row.Cell(6)
-                        //    .GetString()
-                        //    .Trim()
+                        Category = row.Cell(6)
+                            .GetString()
+                            .Trim(),
+                        Type = row.Cell(7)
+                            .GetString()
+                            .Trim()
                     };
 
                     tripDictionary.Add(tripId, trip);

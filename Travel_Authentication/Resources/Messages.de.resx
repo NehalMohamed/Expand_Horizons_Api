@@ -147,4 +147,7 @@
   <data name="GoogleAccountRedirect" xml:space="preserve">
     <value>Es handelt sich um Ihr Google-Konto. Bitte melden Sie sich mit Gmail an.</value>
   </data>
+  <data name="LoginAccountRedirect" xml:space="preserve">
+    <value>Diese E-Mail-Adresse ist bereits registriert. Bitte melde dich mit deiner E-Mail-Adresse und deinem Passwort an.</value>
+  </data>
 </root>

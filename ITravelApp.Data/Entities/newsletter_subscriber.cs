@@ -15,7 +15,7 @@ public partial class newsletter_subscriber
 
     public string? language_code { get; set; }
 
-    public int id { get; set; }
-
     public string? client_id { get; set; }
+
+    public int id { get; set; }
 }

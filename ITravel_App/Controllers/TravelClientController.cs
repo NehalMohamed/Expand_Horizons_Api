@@ -254,6 +254,13 @@ namespace ITravel_App.Controllers
         {
             return Ok(_clientService.CalculateBookingPrice(req));
         }
+
+        //get Trip prices
+        [HttpPost("GetPricesDetails")]
+        public async Task<IActionResult> GetTrip_PricesDetails([FromQuery] string? currency_code, [FromQuery] long? trip_id)
+        {
+            return Ok(await _clientService.GetTrip_PricesDetails(currency_code, trip_id));
+        }
         #endregion
 
         #region "transfer"

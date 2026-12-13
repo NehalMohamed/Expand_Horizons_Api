@@ -17,7 +17,7 @@ namespace ITravel_App.Services.ExcelService
             List<TripImportDto> trips)
         {
             var connectionString =
-                _configuration.GetConnectionString("DefaultConnection");
+                _configuration.GetConnectionString("DBConnection");
 
             await using var connection =
                 new NpgsqlConnection(connectionString);
@@ -34,18 +34,18 @@ namespace ITravel_App.Services.ExcelService
                     PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
                 };
 
-                var json = JsonSerializer.Serialize(
-                    new
-                    {
-                        result = trips
-                    },
-                    options);
+                //var json = JsonSerializer.Serialize(
+                //    new
+                //    {
+                //        result = trips
+                //    },
+                //    options);
                 //var json = JsonSerializer.Serialize(
                 //    new
                 //    {
                 //        result = trips
                 //    });
-
+                var json = JsonSerializer.Serialize(trips, options);
                 await using var command =
                     new NpgsqlCommand(
                         "SELECT import_trips(@json::jsonb);",

@@ -7,5 +7,6 @@
         public string? message { get; set; }
         public User? user { get; set; }
         public bool isGoogleAcc {  get; set; }
+        public bool isGuestAcc { get; set; }
     }
 }

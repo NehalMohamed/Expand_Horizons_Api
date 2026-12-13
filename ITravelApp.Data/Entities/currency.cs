@@ -18,4 +18,6 @@ public partial class currency
     public DateTime created_at { get; set; }
 
     public virtual ICollection<company_setting> company_settings { get; set; } = new List<company_setting>();
+
+    public virtual ICollection<exchange_rate> exchange_rates { get; set; } = new List<exchange_rate>();
 }

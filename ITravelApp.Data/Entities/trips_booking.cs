@@ -27,7 +27,6 @@ public partial class trips_booking
     /// 1 = requested
     /// 2 = confirmed
     /// 3 = canceled
-    /// 4 = payed
     /// </summary>
     public int? booking_status { get; set; }
 
@@ -63,10 +62,6 @@ public partial class trips_booking
 
     public string? child_ages { get; set; }
 
-    /// <summary>
-    /// 1 = per pax
-    /// 2 = per unit
-    /// </summary>
     public short? pricing_type { get; set; }
 
     public string? pickup_lat { get; set; }

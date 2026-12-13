@@ -225,5 +225,15 @@ namespace ITravel_App.Services
         {
             return _adminDAO.GetTripTypes();
         }
+
+        public ResponseCls SavePriceDetails(PricesDeatilsReq row)
+        {
+            return _adminDAO.SavePriceDetails(row);
+        }
+
+        public Task<List<trip_prices_detail>> GetTrip_PricesDetails(long? trip_id)
+        {
+            return _adminDAO.GetTrip_PricesDetails(trip_id);
+        }
     }
 }

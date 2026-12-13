@@ -146,22 +146,30 @@ if (app.Environment.IsDevelopment() || app.Environment.IsProduction())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+app.UseHttpsRedirection();
+
+app.UseRouting();
+
 app.UseCors(MyAllowSpecificOrigins);
-//localization
-var locOptions = app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>();
+
+// Localization
+var locOptions = app.Services
+    .GetRequiredService<IOptions<RequestLocalizationOptions>>();
+
 app.UseRequestLocalization(locOptions.Value);
+
 app.UseStaticFiles();
+
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(
         Path.Combine(builder.Environment.ContentRootPath, "images")),
     RequestPath = "/images"
 });
-app.UseHttpsRedirection();
 
 app.UseAuthentication();
-app.UseRouting();
 app.UseAuthorization();
+
 app.MapControllers();
 
 app.Run();

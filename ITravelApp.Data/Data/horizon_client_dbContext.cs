@@ -74,6 +74,8 @@ public partial class horizon_client_dbContext : DbContext
 
     public virtual DbSet<trip_price> trip_prices { get; set; }
 
+    public virtual DbSet<trip_prices_detail> trip_prices_details { get; set; }
+
     public virtual DbSet<trip_translation> trip_translations { get; set; }
 
     public virtual DbSet<trip_type> trip_types { get; set; }
@@ -333,11 +335,17 @@ public partial class horizon_client_dbContext : DbContext
 
             entity.HasIndex(e => new { e.currency_id, e.effective_date }, "uq_exchange_rates").IsUnique();
 
+            entity.Property(e => e.id).HasDefaultValueSql("nextval('exchange_rates_id_seq1'::regclass)");
             entity.Property(e => e.created_at)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("timestamp without time zone");
             entity.Property(e => e.currency_code).HasMaxLength(20);
             entity.Property(e => e.rate).HasPrecision(18, 6);
+
+            entity.HasOne(d => d.currency).WithMany(p => p.exchange_rates)
+                .HasForeignKey(d => d.currency_id)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_exchange_rates_currency");
         });
 
         modelBuilder.Entity<facility_main>(entity =>
@@ -500,13 +508,13 @@ public partial class horizon_client_dbContext : DbContext
             entity.Property(e => e.release_days).HasDefaultValue(1);
             entity.Property(e => e.route).HasMaxLength(100);
             entity.Property(e => e.transfer_category_id).HasDefaultValue(0);
-            entity.Property(e => e.trip_cat).HasDefaultValue(1);
+            entity.Property(e => e.trip_cat).HasDefaultValue(0);
             entity.Property(e => e.trip_code).HasMaxLength(20);
             entity.Property(e => e.trip_code_auto).HasMaxLength(20);
             entity.Property(e => e.trip_default_name).HasMaxLength(50);
             entity.Property(e => e.trip_duration).HasMaxLength(20);
             entity.Property(e => e.trip_order).HasDefaultValue(0);
-            entity.Property(e => e.trip_type).HasDefaultValue(0);
+            entity.Property(e => e.trip_type).HasDefaultValue(1);
             entity.Property(e => e.updated_at)
                 .HasDefaultValueSql("now()")
                 .HasColumnType("timestamp without time zone");
@@ -566,6 +574,13 @@ public partial class horizon_client_dbContext : DbContext
                 .HasColumnType("timestamp without time zone");
         });
 
+        modelBuilder.Entity<trip_prices_detail>(entity =>
+        {
+            entity.HasKey(e => e.id).HasName("trip_prices_details_pkey");
+
+            entity.Property(e => e.currency_code).HasMaxLength(20);
+        });
+
         modelBuilder.Entity<trip_translation>(entity =>
         {
             entity.HasKey(e => e.id).HasName("trip_translations_pkey");
@@ -603,7 +618,7 @@ public partial class horizon_client_dbContext : DbContext
             entity.Property(e => e.booking_code).HasMaxLength(50);
             entity.Property(e => e.booking_code_auto).HasMaxLength(20);
             entity.Property(e => e.booking_date).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.booking_status).HasComment("1 = requested\n2 = confirmed\n3 = canceled\n4 = payed");
+            entity.Property(e => e.booking_status).HasComment("1 = requested\n2 = confirmed\n3 = canceled");
             entity.Property(e => e.child_ages).HasMaxLength(50);
             entity.Property(e => e.client_email).HasMaxLength(100);
             entity.Property(e => e.client_id).HasMaxLength(100);
@@ -617,7 +632,7 @@ public partial class horizon_client_dbContext : DbContext
             entity.Property(e => e.pickup_lat).HasMaxLength(50);
             entity.Property(e => e.pickup_long).HasMaxLength(50);
             entity.Property(e => e.pickup_time).HasMaxLength(20);
-            entity.Property(e => e.pricing_type).HasComment("1 = per pax\n2 = per unit");
+            entity.Property(e => e.pricing_type).HasDefaultValue((short)1);
             entity.Property(e => e.route_distance).HasDefaultValueSql("0");
             entity.Property(e => e.route_price).HasDefaultValueSql("0");
             entity.Property(e => e.trip_code).HasMaxLength(20);
@@ -660,6 +675,9 @@ public partial class horizon_client_dbContext : DbContext
             entity.Property(e => e.trip_name).HasMaxLength(50);
             entity.Property(e => e.trip_type_name).HasColumnType("character varying");
         });
+        modelBuilder.HasSequence("company_settings_id_seq");
+        modelBuilder.HasSequence("currencies_id_seq");
+        modelBuilder.HasSequence("DestinationTripTypes_Id_seq");
         modelBuilder.HasSequence("exchange_rates_id_seq");
         modelBuilder.HasSequence("transfer_imgs_id_seq");
 

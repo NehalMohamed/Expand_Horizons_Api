@@ -4,10 +4,12 @@ using Mails_App;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using Microsoft.IdentityModel.Tokens;
 using MimeKit;
 using MimeKit.Cryptography;
+using Org.BouncyCastle.Asn1.Ocsp;
 using System.Data;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -66,6 +68,70 @@ namespace Travel_Authentication.Controllers
             return Ok();
         }
 
+
+        //register Guest 
+        //used to save guest data, Guest mean not have profile easy to client to save booking , not have to login or register
+        [HttpPost("RegisterGuest")]
+        public async Task<IActionResult> RegisterGuest([FromBody] GuestModel model)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(new ResponseCls { isSuccessed = false, message = "Invalid data" });
+
+
+            try
+            {
+                var email = model.Email.Trim();
+
+                // 1. Check existing user
+                var user = await _userManager.FindByEmailAsync(email);
+
+                // 2. Create user only if not exists
+                if (user == null)
+                {
+                    user = new ApplicationUser
+                    {
+                        UserName = $"guest_{Guid.NewGuid()}",
+                        Email = model.Email,
+                        TwoFactorEnabled = true,
+                        sendOffers = false,
+                        isGuest = true,
+                        EmailConfirmed = true,
+                    };
+
+                    var result = await _userManager.CreateAsync(user);
+                    if (!result.Succeeded)
+                        return HandleIdentityErrors(result);
+                    await _userManager.AddToRoleAsync(user, "Guest");
+
+                    //// Guest: issue token immediately
+                    //return await HandleGuestRegistration(user, "Guest");
+                }
+               
+                else if (user != null && user.isGuest == false)
+                {
+                    // Existing Registered User
+                    // Handle normal login / OTP verification
+                    return Unauthorized(BuildRedirectGuestError(_localizer["LoginAccountRedirect"]));
+                }
+
+
+                // Guest: issue token immediately
+                return await HandleGuestRegistration(user, "Guest");
+               
+            }
+            catch (Exception ex)
+            {
+
+
+                return StatusCode(StatusCodes.Status500InternalServerError,
+                    new ResponseCls
+                    {
+                        isSuccessed = false,
+                        message = _localizer["CheckAdmin"]
+                    });
+            }
+        }
+
         [HttpPost("RegisterUser")]
         public async Task<IActionResult> Register([FromBody] RegisterModel model)
         {
@@ -81,7 +147,8 @@ namespace Travel_Authentication.Controllers
                     FirstName = model.FirstName,
                     LastName = model.LastName,
                     TwoFactorEnabled = true,
-                    sendOffers = model.sendOffers
+                    sendOffers = model.sendOffers,
+                    isGuest=false
                 };
                 var result = await _userManager.CreateAsync(user, model.Password);
                 if (!result.Succeeded)
@@ -246,7 +313,8 @@ namespace Travel_Authentication.Controllers
                     TwoFactorEnabled = true,
                     sendOffers = model.sendOffers,
                     GoogleId="1",
-                    
+                    isGuest = false
+
                 };
                 var result = await _userManager.CreateAsync(user);
                 if (!result.Succeeded)
@@ -403,27 +471,65 @@ namespace Travel_Authentication.Controllers
 
         //get all users list
         [HttpPost("GetUsers")]
-        public IActionResult GetUsers()
+        public async Task<IActionResult> GetUsers([FromQuery] string? userId = null)
         {
             try
             {
+                var query = _userManager.Users.AsQueryable();
 
-                var users = _userManager.Users.ToList().Select(c => new UsersWithRoles
+                // If userId provided, get specific user
+                if (!string.IsNullOrEmpty(userId))
                 {
-                    completeprofile = c.completeprofile,
-                    EmailConfirmed = c.EmailConfirmed,
-                    Email = c.Email,
-                    Roles = GetUserRoles(c).Result,
-                    FirstName = c.FirstName,
-                    LastName = c.LastName,
-                    Id = c.Id,
-                    PhoneNumber = c.PhoneNumber,
-                    UserName = c.UserName,
-                    GoogleId = c.GoogleId,
+                    query = query.Where(u => u.Id == userId);
+                }
 
+                var userList = await query.ToListAsync();
+                var users = new List<UsersWithRoles>();
 
-                }).ToList();
-                return Ok(new UsersCls { success = true, users = users });
+                foreach (var c in userList)
+                {
+                    users.Add(new UsersWithRoles
+                    {
+                        completeprofile = c.completeprofile,
+                        EmailConfirmed = c.EmailConfirmed,
+                        Email = c.Email,
+                        Roles = await GetUserRoles(c),
+                        FirstName = c.FirstName,
+                        LastName = c.LastName,
+                        Id = c.Id,
+                        PhoneNumber = c.PhoneNumber,
+                        UserName = c.UserName,
+                        GoogleId = c.GoogleId,
+                        isGuest = c.isGuest,
+                        sendOffers = c.sendOffers
+                    });
+                }
+
+                if (!string.IsNullOrEmpty(userId) && !users.Any())
+                    return NotFound(new { success = false, message = "User not found" });
+
+                return Ok(new UsersCls
+                {
+                    success = true,
+                    users = users
+                });
+                //var users = _userManager.Users.ToList().Select(c => new UsersWithRoles
+                //{
+                //    completeprofile = c.completeprofile,
+                //    EmailConfirmed = c.EmailConfirmed,
+                //    Email = c.Email,
+                //    Roles = GetUserRoles(c).Result,
+                //    FirstName = c.FirstName,
+                //    LastName = c.LastName,
+                //    Id = c.Id,
+                //    PhoneNumber = c.PhoneNumber,
+                //    UserName = c.UserName,
+                //    GoogleId = c.GoogleId,
+                //    isGuest = c.isGuest,
+                //    sendOffers = c.sendOffers,
+
+                //}).ToList();
+                //return Ok(new UsersCls { success = true, users = users });
             }
             catch (Exception e)
             {
@@ -485,7 +591,7 @@ namespace Travel_Authentication.Controllers
         {
             try
             {
-                var user = new ApplicationUser { UserName = model.Email, Email = model.Email, FirstName = model.FirstName, LastName = model.LastName, TwoFactorEnabled = true, EmailConfirmed = true };
+                var user = new ApplicationUser { UserName = model.Email, Email = model.Email, FirstName = model.FirstName, LastName = model.LastName, TwoFactorEnabled = true, EmailConfirmed = true,isGuest=false };
                 var result = await _userManager.CreateAsync(user, model.Password);
 
                 if (result.Succeeded)
@@ -652,6 +758,7 @@ namespace Travel_Authentication.Controllers
                 RefreshToken=user.RefreshToken,
                 sendOffers=user.sendOffers,
                 RefreshTokenExpiryTime = user.RefreshTokenExpiryTime,
+                isGuest=user.isGuest
             };
         }
 
@@ -684,6 +791,26 @@ namespace Travel_Authentication.Controllers
             });
         }
 
+        private async Task<IActionResult> HandleGuestRegistration(ApplicationUser user, string role)
+        {
+            await _signInManager.SignInAsync(user, isPersistent: false);
+
+            var token = await GenerateJwtTokenAsync(user);
+            var refreshToken = GenerateRefreshToken();
+            user.RefreshToken = refreshToken;
+            user.EmailConfirmed = true;
+            user.RefreshTokenExpiryTime = DateTime.UtcNow.AddMinutes(15);
+            await _userManager.UpdateAsync(user);
+            SetRefreshTokenCookie(refreshToken);
+            return Ok(new ResponseCls
+            {
+                isSuccessed = true,
+                message = _localizer["SuccessLogin"],
+                user = CreateUserResponse(user, role, token),
+                 isGuestAcc=true
+            });
+        }
+
         private ResponseCls BuildErrorResponse(string message)
         {
             return new ResponseCls
@@ -699,6 +826,15 @@ namespace Travel_Authentication.Controllers
                 isSuccessed = false,
                 message = message,
                 isGoogleAcc = true
+            };
+        }
+        private ResponseCls BuildRedirectGuestError(string message)
+        {
+            return new ResponseCls
+            {
+                isSuccessed = false,
+                message = message,
+                isGuestAcc = false
             };
         }
         private async Task<IActionResult> HandleUnverifiedEmailLogin(ApplicationUser user, string lang,string message)

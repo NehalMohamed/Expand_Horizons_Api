@@ -31,7 +31,7 @@ public partial class trip_main
 
     public string? route { get; set; }
 
-    public int? trip_type { get; set; }
+    public int? trip_cat { get; set; }
 
     public int? transfer_category_id { get; set; }
 
@@ -43,5 +43,5 @@ public partial class trip_main
 
     public bool? is_comm_soon { get; set; }
 
-    public int? trip_cat { get; set; }
+    public int? trip_type { get; set; }
 }
