@@ -288,15 +288,15 @@ namespace ITravel_App.Services.ExcelService
                     continue;
                 }
 
-                if (string.IsNullOrWhiteSpace(value))
-                {
-                    errors.Add(
-                        $"{worksheet.Name} row {rowNumber}: " +
-                        $"{columnName} is required."
-                    );
+                //if (string.IsNullOrWhiteSpace(value))
+                //{
+                //    errors.Add(
+                //        $"{worksheet.Name} row {rowNumber}: " +
+                //        $"{columnName} is required."
+                //    );
 
-                    continue;
-                }
+                //    continue;
+                //}
 
                 addValue(trip, value);
             }

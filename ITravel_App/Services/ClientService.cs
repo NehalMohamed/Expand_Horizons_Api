@@ -42,6 +42,11 @@ namespace ITravel_App.Services
             return _clientDAO.CalculateBookingPrice(req);
         }
 
+        public BookingPrice CalculateBookingPriceSpecial(CalculateBookingPriceReq req)
+        {
+            return _clientDAO.CalculateBookingPriceSpecial(req);
+        }
+
         public Task<ResponseCls> CancelBooking(long? booking_id, string? client_id)
         {
             return _clientDAO.CancelBooking(booking_id, client_id);

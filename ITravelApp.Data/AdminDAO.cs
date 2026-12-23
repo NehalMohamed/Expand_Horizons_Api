@@ -2014,7 +2014,10 @@ namespace ITravelApp.Data
                     notes = row.notes,
                     price=row.price,
                     title=row.title,
-                    trip_id=row.trip_id
+                    trip_id=row.trip_id,
+                    max_pax=row.max_pax,
+                    min_pax=row.min_pax,
+                    pricing_type=row.pricing_type
 
                 };
                 if (row.isDelete == true)

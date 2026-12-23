@@ -20,6 +20,8 @@ namespace ITravelApp.Data.Models.Bookings
         public List<int>? childAges { get; set; } = new();
         public bool? is_two_way { get; set; } = false;
         //public decimal? extras_price { get; set; }
+        // Special price option selected by the client
+        public int? price_detail_id { get; set; }
     }
     public class ExtraWithPrice {
         public decimal? extra_price { get; set; }

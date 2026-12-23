@@ -46,6 +46,7 @@ namespace ITravel_App.Services
         public List<TripFacility> GetTrip_Extra_Mains(TripExtraReq req);
         public List<TripFacility> getFacilityForTrip(long? trip_id, string lang_code, bool? isExtra,bool? is_obligatory);
         public ResponseCls AssignExtraToBooking(List<booking_extra> lst);
+        public BookingPrice CalculateBookingPriceSpecial(CalculateBookingPriceReq req);
         public BookingPrice CalculateBookingPrice(CalculateBookingPriceReq req);
         public Task<BookingSummary> GetBookingWithDetails(BookingReq req);
         public Task<BookingWithTripDetailsAll> ConfirmBooking(ConfirmBookingReq req);

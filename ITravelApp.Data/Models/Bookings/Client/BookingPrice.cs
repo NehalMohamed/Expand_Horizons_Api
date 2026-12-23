@@ -11,6 +11,7 @@ namespace ITravelApp.Data.Models.Bookings.Client
         public decimal? total_adult_price { get; set; }
         public decimal? total_child_price { get; set; }
         public decimal? final_price { get; set; }
+        public int? unit_count { get; set; }
         public decimal? optional_extras_price { get; set; }
         public decimal? opligatory_extras_price { get; set; }
         public string? message { get; set;}

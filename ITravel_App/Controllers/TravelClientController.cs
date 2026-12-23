@@ -255,6 +255,22 @@ namespace ITravel_App.Controllers
             return Ok(_clientService.CalculateBookingPrice(req));
         }
 
+        /// <summary>calculate total booking price
+        /// </summary>
+
+        /// <returns>booking price details</returns>
+        /// /// <remarks>
+        /// Sample request:
+        ///
+        /// /api/TravelClient/CalculateBookingPrice
+        ///
+        /// </remarks>
+        /// <response code="200">Success response.</response>
+        [HttpPost("CalculateBookingPriceSpecial")]
+        public IActionResult CalculateBookingPriceSpecial(CalculateBookingPriceReq req)
+        {
+            return Ok(_clientService.CalculateBookingPriceSpecial(req));
+        }
         //get Trip prices
         [HttpPost("GetPricesDetails")]
         public async Task<IActionResult> GetTrip_PricesDetails([FromQuery] string? currency_code, [FromQuery] long? trip_id)

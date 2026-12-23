@@ -98,4 +98,12 @@ public partial class bookingwithdetail
     public decimal? route_distance { get; set; }
 
     public int? vehicle_id { get; set; }
+
+    public int? price_detail_id { get; set; }
+
+    public decimal? unit_price { get; set; }
+
+    public int? unit_count { get; set; }
+
+    public decimal? childs_price { get; set; }
 }

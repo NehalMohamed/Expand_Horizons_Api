@@ -34,4 +34,10 @@ public partial class trip_price
     /// 2 = per unit
     /// </summary>
     public short? pricing_type { get; set; }
+
+    /// <summary>
+    /// Standard
+    /// Options
+    /// </summary>
+    public string? pricing_model { get; set; }
 }

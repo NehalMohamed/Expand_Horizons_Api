@@ -19,6 +19,7 @@ using Microsoft.OpenApi.Models;
 using QuestPDF.Infrastructure;
 using Serilog;
 using System.Text;
+using System.Text.Encodings.Web;
 
 string MyAllowSpecificOrigins = "_myAllowSpecificOrigins";
 var builder = WebApplication.CreateBuilder(args);
@@ -37,7 +38,14 @@ builder.Services.AddControllersWithViews()
     options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore
 );
 builder.Services.AddRazorPages();
-builder.Services.AddControllers().AddJsonOptions(opt => opt.JsonSerializerOptions.PropertyNamingPolicy = null);
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Encoder =
+            JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
+    });
+//builder.Services.AddControllers().AddJsonOptions(opt => 
+//opt.JsonSerializerOptions.PropertyNamingPolicy = null);
 //builder.Services.AddControllers();
 builder.Services.AddCors(options =>
 {

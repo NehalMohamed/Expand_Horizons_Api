@@ -16,4 +16,10 @@ public partial class trip_prices_detail
     public string? currency_code { get; set; }
 
     public string? notes { get; set; }
+
+    public int? pricing_type { get; set; }
+
+    public int? min_pax { get; set; }
+
+    public int? max_pax { get; set; }
 }

@@ -40,4 +40,10 @@ public partial class destinationwithtriptype
     public int? triptypeid { get; set; }
 
     public int? tripcategoryid { get; set; }
+
+    public string? img_name { get; set; }
+
+    public string? img_path { get; set; }
+
+    public bool? is_default { get; set; }
 }

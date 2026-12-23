@@ -114,16 +114,70 @@ namespace ITravelApp.Data
         {
             try
             {
-                return await _db.destinationwithdetails.Where(wr => wr.lang_code.ToLower() == req.lang_code.ToLower() &&
-                                                                  wr.active == true &&
-                                                                  wr.trans_active == true &&
-                                                                  wr.leaf == req.leaf &&
-                                                                  wr.parent_id == req.parent_id &&
-                                                                  wr.country_code.ToLower() == (System.String.IsNullOrEmpty(req.country_code) ? wr.country_code.ToLower() : req.country_code.ToLower())
-                                                                  )
-                                                                  .OrderBy(x => x.order)
-                                                                  .ToListAsync();
 
+                //return await _db.destinationwithdetails.Where(wr => wr.lang_code.ToLower() == req.lang_code.ToLower() &&
+                //                                                  wr.active == true &&
+                //                                                  wr.trans_active == true &&
+                //                                                  wr.leaf == req.leaf &&
+                //                                                  wr.parent_id == req.parent_id &&
+                //                                                  wr.country_code.ToLower() == (System.String.IsNullOrEmpty(req.country_code) ? wr.country_code.ToLower() : req.country_code.ToLower())
+                //                                                  )
+                //                                                  .OrderBy(x => x.order)
+                //                                                  .ToListAsync();
+                try
+                {
+                    var lang = req.lang_code?.ToLower() ?? "en";
+                    var defaultLang = "en";
+
+                    var query = _db.destinationwithtriptypes.Where(wr =>
+                        wr.active == true &&
+                        wr.trans_active == true &&
+                        wr.leaf == req.leaf &&
+                        wr.parent_id == req.parent_id &&
+                        (wr.triptypeid == null || wr.triptypeid == 0 || wr.triptypeid == req.trip_type) &&
+                        (string.IsNullOrEmpty(req.country_code) ||
+                         wr.country_code.ToLower() == req.country_code.ToLower())
+                    );
+
+                    // Check if requested language exists for these destinations
+                    var langExists = await query.AnyAsync(wr =>
+                        wr.lang_code.ToLower() == lang);
+
+                    if (!langExists)
+                    {
+                        lang = defaultLang;
+                    }
+
+                    return await query
+                        .Where(wr => wr.lang_code.ToLower() == lang)
+                        .OrderBy(x => x.order)
+                        .Select(s => new destinationwithdetail
+                        {
+                            lang_code=s.lang_code,
+                            active=s.active,
+                            country_code=s.country_code,
+                            destination_id=s.destination_id,
+                            dest_code=s.dest_code,
+                            dest_default_name=s.dest_default_name,
+                            dest_description=s.dest_description,
+                            dest_name=s.dest_name,
+                            id=s.id,
+                            img_name=s.img_name,
+                            img_path=s.img_path,
+                            is_default=s.is_default,
+                            leaf=s.leaf,
+                            order=s.order,
+                            parent_id=s.parent_id,
+                            route=s.route,
+                            trans_active=s.trans_active
+                        })
+                        .ToListAsync();
+                }
+                catch (Exception ex)
+                {
+                    // Log exception if needed
+                    return new List<destinationwithdetail>();
+                }
             }
             catch (Exception ex)
             {
@@ -1014,6 +1068,59 @@ namespace ITravelApp.Data
         #endregion
 
         #region "booking"
+        //public string getpriceDetailsText(bookingwithdetail booking)
+        //{
+        //    string text = "";
+        //    decimal? adult_price = 0;
+            
+        //    string? pricing_type;
+        //    try
+        //    {
+        //        if(booking.price_details_id == 0)
+        //        {
+        //            //mean price get from trip_price table
+        //            var capacity = booking.total_pax + booking.child_num;
+        //            //mean trip is diving or excursion or transfer get price data from tbl trip_prices depend on pax capacity
+        //            //if trip price doesnot contain pax range so skip check againt capacity
+        //            var price = _db.trip_prices.Where(wr => wr.trip_id == booking.trip_id && wr.currency_code.ToLower() == booking.currency_code.ToLower() && wr.pax_from <= capacity && (wr.pax_to >= capacity || wr.pax_to == 0)).SingleOrDefault();
+        //            adult_price = (price?.trip_sale_price);
+        //            pricing_type = price?.pricing_type == 2 ? "Per Unit" : "Per person";
+                    
+                    
+        //            decimal? child_price = 0;
+                    
+        //                //foreach (var age in childAges)
+        //                //{
+        //                //    var policy = _db.child_policy_settings.FirstOrDefault(p => age >= p.age_from && age <= p.age_to && p.trip_id == booking.trip_id && p.currency_code.ToLower() == booking.currency_code.ToLower());
+        //                //if (policy != null)
+        //                //{
+        //                //    switch (policy.pricing_type)
+        //                //    {
+        //                //        case 1:
+        //                //            child_price = 0;
+        //                //            break;
+        //                //        case 2:
+        //                //            child_price = price?.trip_sale_price * (policy.child_price / 100);
+        //                //            break;
+        //                //        case 3:
+        //                //            child_price = policy.child_price;
+        //                //            break;
+        //                //    }
+        //                //}
+        //            //}
+        //          //  text = adult_price Price
+        //        }
+        //        else
+        //        {
+        //            //mean price get from price_details_table
+        //            text = booking.pd_title + "," + booking.pd_price.ToString() + booking.pd_curr + "," + "(" + booking.booking_notes + ")";
+        //        }
+        //    }catch(Exception ex)
+        //    {
+
+        //    }
+        //    return text;
+        //}
 
         //bookingwithdetails => view in db
         //get bookings with its detials (extras, trip's img) for specific client
@@ -1273,6 +1380,309 @@ namespace ITravelApp.Data
         }
         //public ResponseCls CalculateBookingPrice(long? booking_id , long? trip_id , int? adult_num, int? child_num,string currency,decimal extras_price)
 
+
+        //new calculate function to handle special pricing cases for trips
+        public BookingPrice CalculateBookingPriceSpecial(
+    CalculateBookingPriceReq req)
+        {
+            try
+            {
+                decimal total_adult_price = 0;
+                decimal total_child_price = 0;
+                decimal extras_price = 0;
+                decimal obligatory_price = 0;
+                decimal final_price = 0;
+                int unitcount = 0;
+                decimal unitPrice = 0;
+                decimal ChildsPrice = 0;
+                int adults = req.adult_num ?? 0;
+                int children = req.child_num ?? 0;
+
+                int? capacity = adults + children;
+
+                if (capacity <= 0)
+                {
+                    return new BookingPrice
+                    {
+                        success = false,
+                        message = "Invalid passenger count."
+                    };
+                }
+
+                // Optional extras
+                if (req.extra_lst != null)
+                {
+                    foreach (var item in req.extra_lst)
+                    {
+                        extras_price +=
+                            (item.extra_price ?? 0) *
+                            (item.extra_count ?? 0);
+                    }
+                }
+
+                // Obligatory extras
+                if (req.extra_obligatory != null)
+                {
+                    foreach (var row in req.extra_obligatory)
+                    {
+                        switch (row.pricing_type)
+                        {
+                            case 1:
+                                // Per Pax
+                                obligatory_price +=
+                                    (row.extra_price ?? 0) * adults;
+                                break;
+
+                            case 2:
+                                // Per Unit
+                                obligatory_price +=
+                                    (row.extra_price ?? 0) *
+                                    (row.extra_count ?? 0);
+                                break;
+                        }
+                    }
+                }
+
+                var trip = _db.trip_mains
+                    .FirstOrDefault(x => x.id == req.trip_id);
+
+                if (trip == null)
+                {
+                    return new BookingPrice
+                    {
+                        success = false,
+                        message = "Trip not found."
+                    };
+                }
+
+                // ===================================
+                // 1. SPECIAL PRICING
+                // ===================================
+
+                if (req.price_detail_id.HasValue)
+                {
+                    var detail = _db.trip_prices_details
+                        .FirstOrDefault(x =>
+                            x.id == req.price_detail_id.Value &&
+                            x.trip_id == req.trip_id &&
+                            x.currency_code.ToLower() ==
+                                req.currency_code.ToLower() );
+
+                    if (detail == null)
+                    {
+                        return new BookingPrice
+                        {
+                            success = false,
+                            message = "Selected price option is not available."
+                        };
+                    }
+
+
+                    if (detail.pricing_type == 2)
+                    {
+                        // Per Unit (Buggy, Boat, Vehicle...)
+
+                        if (detail.max_pax <= 0)
+                        {
+                            return new BookingPrice
+                            {
+                                success = false,
+                                message = "Invalid unit capacity."
+                            };
+                        }
+
+                        int units_count = (int)Math.Ceiling(
+                            (decimal)(capacity / detail.max_pax)
+                        );
+                        unitcount = units_count;
+                        unitPrice = (decimal)detail.price;
+                        total_adult_price =
+                            (decimal)(detail.price * units_count);
+                    }
+                    else if (detail.pricing_type == 1)
+                    {
+                        // Per Pax
+
+                        total_adult_price =
+                            (decimal)(detail.price * adults);
+
+                        // Apply child policy using the selected option price
+                        foreach (var age in req.childAges ?? new List<int>())
+                        {
+                            var policy = _db.child_policy_settings
+                                .FirstOrDefault(p =>
+                                    age >= p.age_from &&
+                                    age <= p.age_to &&
+                                    p.trip_id == req.trip_id &&
+                                    p.currency_code.ToLower() ==
+                                        req.currency_code.ToLower());
+
+                            if (policy == null)
+                                continue;
+
+                            decimal child_price = 0;
+
+                            switch (policy.pricing_type)
+                            {
+                                case 1:
+                                    child_price = 0;
+                                    break;
+
+                                case 2:
+                                    child_price = (decimal)(detail.price *
+                                        (policy.child_price ?? 0) / 100);
+                                    break;
+
+                                case 3:
+                                    child_price = policy.child_price ?? 0;
+                                    break;
+                            }
+
+                            total_child_price += child_price;
+                        }
+                    }
+                    else
+                    {
+                        return new BookingPrice
+                        {
+                            success = false,
+                            message = "Invalid pricing type."
+                        };
+                    }
+                }
+
+                // ===================================
+                // 2. STANDARD PRICING
+                // ===================================
+
+                else
+                {
+                    var price = _db.trip_prices
+                        .FirstOrDefault(wr =>
+                            wr.trip_id == trip.id &&
+                            wr.currency_code.ToLower() ==
+                                req.currency_code.ToLower() &&
+                            wr.pax_from <= capacity &&
+                            (wr.pax_to >= capacity || wr.pax_to == 0));
+
+                    if (price == null)
+                    {
+                        return new BookingPrice
+                        {
+                            success = false,
+                            message = "Price not found."
+                        };
+                    }
+                    unitPrice = price.trip_sale_price ?? 0;
+                    if (price.pricing_type == 2)
+                    {
+                        // Per Unit
+                        total_adult_price = price.trip_sale_price ?? 0;
+                    }
+                    else
+                    {
+                        // Per Pax
+                        total_adult_price =
+                            (price.trip_sale_price ?? 0) * adults;
+
+                        foreach (var age in req.childAges ?? new List<int>())
+                        {
+                            var policy = _db.child_policy_settings
+                                .FirstOrDefault(p =>
+                                    age >= p.age_from &&
+                                    age <= p.age_to &&
+                                    p.trip_id == req.trip_id &&
+                                    p.currency_code.ToLower() ==
+                                        req.currency_code.ToLower());
+
+                            if (policy == null)
+                                continue;
+
+                            decimal child_price = 0;
+
+                            switch (policy.pricing_type)
+                            {
+                                case 1:
+                                    child_price = 0;
+                                    break;
+
+                                case 2:
+                                    child_price =
+                                        (price.trip_sale_price ?? 0) *
+                                        (policy.child_price ?? 0) / 100;
+                                    break;
+
+                                case 3:
+                                    child_price = policy.child_price ?? 0;
+                                    break;
+                            }
+
+                            total_child_price += child_price;
+                        }
+                    }
+                }
+
+                // ===================================
+                // 3. FINAL PRICE
+                // ===================================
+
+                final_price =
+                    total_adult_price +
+                    total_child_price +
+                    extras_price +
+                    obligatory_price;
+
+                // Two-way transfer
+                if (trip.trip_type == 2 && req.is_two_way == true)
+                {
+                    final_price *= 2;
+                }
+
+                // ===================================
+                // 4. UPDATE BOOKING
+                // ===================================
+
+                if (req.booking_id.HasValue && req.booking_id > 0)
+                {
+                    var booking = _db.trips_bookings
+                        .FirstOrDefault(x => x.id == req.booking_id);
+
+                    if (booking != null)
+                    {
+                        booking.total_price = final_price;
+                        booking.unit_count = unitcount;
+                        booking.unit_price = unitPrice;
+                        booking.childs_price = total_child_price;
+                        // Save selected option if your booking entity
+                        // contains this column.
+                        booking.price_detail_id = req.price_detail_id;
+
+                        _db.SaveChanges();
+                    }
+                }
+
+                return new BookingPrice
+                {
+                    success = true,
+                    final_price = final_price,
+                    total_adult_price = total_adult_price,
+                    total_child_price = total_child_price,
+                    optional_extras_price = extras_price,
+                    opligatory_extras_price = obligatory_price,
+                    unit_count = unitcount,
+                    message = _localizer["UpdateBookingPrice"]
+                };
+            }
+            catch (Exception ex)
+            {
+                // Log ex using Serilog
+                return new BookingPrice
+                {
+                    success = false,
+                    message = _localizer["CheckAdmin"]
+                };
+            }
+        }
         public BookingPrice CalculateBookingPrice(CalculateBookingPriceReq req)
         {
             BookingPrice response = new BookingPrice();
@@ -1314,6 +1724,8 @@ namespace ITravelApp.Data
                 var trip = _db.trip_mains.Where(wr => wr.id == req.trip_id).SingleOrDefault();
                 if (trip != null)
                 {
+                  
+
                     var capacity = req.adult_num + req.child_num;
                     //mean trip is diving or excursion or transfer get price data from tbl trip_prices depend on pax capacity
                     //if trip price doesnot contain pax range so skip check againt capacity
