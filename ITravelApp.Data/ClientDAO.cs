@@ -129,12 +129,12 @@ namespace ITravelApp.Data
                     var lang = req.lang_code?.ToLower() ?? "en";
                     var defaultLang = "en";
 
-                    var query = _db.destinationwithtriptypes.Where(wr =>
+                    var query = _db.destinationwithdetails.Where(wr =>
                         wr.active == true &&
                         wr.trans_active == true &&
                         wr.leaf == req.leaf &&
                         wr.parent_id == req.parent_id &&
-                        (wr.triptypeid == null || wr.triptypeid == 0 || wr.triptypeid == req.trip_type) &&
+                       // (wr.triptypeid == null || wr.triptypeid == 0 || wr.triptypeid == req.trip_type) &&
                         (string.IsNullOrEmpty(req.country_code) ||
                          wr.country_code.ToLower() == req.country_code.ToLower())
                     );
@@ -169,7 +169,8 @@ namespace ITravelApp.Data
                             order=s.order,
                             parent_id=s.parent_id,
                             route=s.route,
-                            trans_active=s.trans_active
+                            trans_active=s.trans_active,
+
                         })
                         .ToListAsync();
                 }
@@ -1181,6 +1182,14 @@ namespace ITravelApp.Data
                         drop_long = result.drop_long,
                         pickup_lat = result.pickup_lat,
                         pickup_long = result.pickup_long,
+                        childs_price=result.childs_price,
+                        price_detail_id=result.price_detail_id,
+                        route_distance= result.route_distance,
+                        route_price=result.route_price,
+                        unit_count= result.unit_count,
+                        unit_price=result.unit_price,
+                        vehicle_id= result.vehicle_id,
+                        total_extra_price = result.total_extra_price,
                         extras = GetExtraAssignedToBooking(result.booking_id, req.lang_code, false).ToList(),
                         extras_obligatory = GetExtraAssignedToBooking(result.booking_id, req.lang_code, true).ToList()
                     };
@@ -1292,6 +1301,14 @@ namespace ITravelApp.Data
                         drop_long = result.drop_long,
                         pickup_lat = result.pickup_lat,
                         pickup_long = result.pickup_long,
+                        childs_price = result.childs_price,
+                        price_detail_id = result.price_detail_id,
+                        route_distance = result.route_distance,
+                        route_price = result.route_price,
+                        unit_count = result.unit_count,
+                        unit_price = result.unit_price,
+                        vehicle_id = result.vehicle_id,
+                        total_extra_price=result.total_extra_price,
                         extras = GetExtraAssignedToBooking(result.booking_id, req.lang_code, false),
                         extras_obligatory = GetExtraAssignedToBooking(result.booking_id, req.lang_code, true),
                         pickups = GetPickupsForTrip(new PickupsReq { lang_code = req.lang_code, trip_id = result.trip_id, trip_type = result.trip_type }).Result
@@ -1397,8 +1414,9 @@ namespace ITravelApp.Data
                 decimal ChildsPrice = 0;
                 int adults = req.adult_num ?? 0;
                 int children = req.child_num ?? 0;
-
+                decimal AllExtraPrice = 0;
                 int? capacity = adults + children;
+                int? pricingType = 0;
 
                 if (capacity <= 0)
                 {
@@ -1459,7 +1477,7 @@ namespace ITravelApp.Data
                 // 1. SPECIAL PRICING
                 // ===================================
 
-                if (req.price_detail_id.HasValue)
+                if (req.price_detail_id > 0)
                 {
                     var detail = _db.trip_prices_details
                         .FirstOrDefault(x =>
@@ -1477,7 +1495,8 @@ namespace ITravelApp.Data
                         };
                     }
 
-
+                    pricingType = detail.pricing_type;
+                    unitPrice = (decimal)detail.price;
                     if (detail.pricing_type == 2)
                     {
                         // Per Unit (Buggy, Boat, Vehicle...)
@@ -1495,7 +1514,7 @@ namespace ITravelApp.Data
                             (decimal)(capacity / detail.max_pax)
                         );
                         unitcount = units_count;
-                        unitPrice = (decimal)detail.price;
+                     
                         total_adult_price =
                             (decimal)(detail.price * units_count);
                     }
@@ -1573,6 +1592,7 @@ namespace ITravelApp.Data
                             message = "Price not found."
                         };
                     }
+                    pricingType = price.pricing_type;
                     unitPrice = price.trip_sale_price ?? 0;
                     if (price.pricing_type == 2)
                     {
@@ -1653,6 +1673,8 @@ namespace ITravelApp.Data
                         booking.unit_count = unitcount;
                         booking.unit_price = unitPrice;
                         booking.childs_price = total_child_price;
+                        booking.pricing_type = (short?)pricingType;
+                        booking.total_extra_price= extras_price + obligatory_price;
                         // Save selected option if your booking entity
                         // contains this column.
                         booking.price_detail_id = req.price_detail_id;
@@ -1670,6 +1692,7 @@ namespace ITravelApp.Data
                     optional_extras_price = extras_price,
                     opligatory_extras_price = obligatory_price,
                     unit_count = unitcount,
+                    
                     message = _localizer["UpdateBookingPrice"]
                 };
             }
@@ -1900,6 +1923,10 @@ namespace ITravelApp.Data
                     route_distance = row.route_distance,
                     route_price = row.route_price,
                     vehicle_id = row.vehicle_id,
+                    unit_price=row.unit_price,
+                    unit_count=row.unit_count,
+                    price_detail_id=row.price_detail_id,
+                    childs_price=row.childs_price
 
                 };
                 // booking.total_price = CalculateBookingPrice(booking.trip_id, booking.total_pax, booking.child_num, row.currency_code);
@@ -1956,6 +1983,7 @@ namespace ITravelApp.Data
                     currency_code = row.currency_code,
                     is_two_way = row.is_two_way,
                     trip_id = row.trip_id,
+                    price_detail_id=row.price_detail_id
                 };
                 //get list of extra assigned to trip with obligatory check
                 List<TripFacility> extras = getFacilityForTrip(row.trip_id, "en", true, true).ToList();
@@ -1987,7 +2015,7 @@ namespace ITravelApp.Data
                     }
                 }
                 //calculate price & update booking
-                BookingPrice price = CalculateBookingPrice(req);
+                BookingPrice price = CalculateBookingPriceSpecial(req);
                 response = new ResponseCls { msg = price.message, success = (bool)price.success };
 
             }

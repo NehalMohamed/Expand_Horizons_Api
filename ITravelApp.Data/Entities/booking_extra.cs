@@ -18,4 +18,6 @@ public partial class booking_extra
     public int? extra_count { get; set; }
 
     public int id { get; set; }
+
+    public decimal? extra_price { get; set; }
 }

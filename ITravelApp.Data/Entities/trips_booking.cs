@@ -87,4 +87,6 @@ public partial class trips_booking
     public int? unit_count { get; set; }
 
     public decimal? childs_price { get; set; }
+
+    public decimal? total_extra_price { get; set; }
 }

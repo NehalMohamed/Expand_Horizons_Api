@@ -112,6 +112,7 @@ public partial class horizon_client_dbContext : DbContext
                 .HasDefaultValueSql("now()")
                 .HasColumnType("timestamp without time zone");
             entity.Property(e => e.created_by).HasMaxLength(50);
+            entity.Property(e => e.extra_price).HasDefaultValueSql("0");
             entity.Property(e => e.updated_at)
                 .HasDefaultValueSql("now()")
                 .HasColumnType("timestamp without time zone");
@@ -640,6 +641,7 @@ public partial class horizon_client_dbContext : DbContext
             entity.Property(e => e.pricing_type).HasDefaultValue((short)1);
             entity.Property(e => e.route_distance).HasDefaultValueSql("0");
             entity.Property(e => e.route_price).HasDefaultValueSql("0");
+            entity.Property(e => e.total_extra_price).HasDefaultValueSql("0");
             entity.Property(e => e.trip_code).HasMaxLength(20);
             entity.Property(e => e.trip_date).HasColumnType("timestamp without time zone");
             entity.Property(e => e.trip_return_date).HasColumnType("timestamp without time zone");

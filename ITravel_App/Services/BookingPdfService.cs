@@ -224,9 +224,30 @@ namespace ITravel_App.Services
                                     table.Cell().Padding(10).Text(L["TripPrice"]);
                                     table.Cell().AlignRight().Padding(10).Text($"{_model.total_price} {_model.currency_code}");
 
-                                    table.Cell().Padding(10).Text(L["Discount"]);
-                                    table.Cell().AlignRight().Padding(10).Text($"{0} {_model.currency_code}").FontColor("#5599cb");
+                                    //table.Cell().Padding(10).Text(L["Discount"]);
+                                    //table.Cell().AlignRight().Padding(10).Text($"{0} {_model.currency_code}").FontColor("#5599cb");
+                                    // Child Price
+                                    if (_model.childs_price > 0)
+                                    {
+                                        table.Cell().Padding(10).Text(L["ChildPrice"]);
+                                        table.Cell().AlignRight().Padding(10)
+                                            .Text($"{_model.childs_price} {_model.currency_code}");
+                                    }
 
+                                    // Extra Prices
+                                    if (_model.total_extra_price > 0)
+                                    {
+                                        table.Cell().Padding(10).Text(L["ExtraPrices"]);
+                                        table.Cell().AlignRight().Padding(10)
+                                            .Text($"{_model.total_extra_price} {_model.currency_code}");
+                                    }
+                                    // Unit Count
+                                    if (_model.unit_count > 0)
+                                    {
+                                        table.Cell().Padding(10).Text(L["UnitCount"]);
+                                        table.Cell().AlignRight().Padding(10)
+                                            .Text($"{_model.unit_count}");
+                                    }
                                     table.Cell().BorderTop(1).BorderColor("#e5e7eb").Padding(10).Text(L["Total"]).Bold();
                                     table.Cell().BorderTop(1).BorderColor("#e5e7eb").AlignRight().Padding(10)
                                         .Text($"{_model.total_price - 0} {_model.currency_code}").Bold();

@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Remove="Views\Email\BookingClientEmail_fr.cshtml" />
     <Content Remove="wwwroot\images\el guna1.jpg" />
     <Content Remove="wwwroot\images\hurghada-2.jpg" />
     <Content Remove="wwwroot\images\trips\pyramid-3804374_1920.jpg" />
@@ -50,6 +51,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="Views\Email\BookingClientEmail_fr.cshtml" />
     <None Include="wwwroot\images\el guna1.jpg" />
     <None Include="wwwroot\images\hurghada-2.jpg" />
     <None Include="wwwroot\images\trips\pyramid-3804374_1920.jpg" />

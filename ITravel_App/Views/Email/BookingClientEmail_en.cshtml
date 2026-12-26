@@ -24,6 +24,10 @@
     var is_two_way = Model.is_two_way;
     var extras = Model.extras;
     var extras_ob = Model.extras_obligatory;
+    var unitCount = Model.unit_count;
+    var unitprice = Model.unit_price;
+    var childPrices = Model.childs_price;
+    var total_extra_price = Model.total_extra_price;
 }
 
 <!doctype html>
@@ -106,7 +110,9 @@
                                     <tr>
                                         <td style="padding:16px;">
                                             <div style="font-size:13px; color:#555;">Pickup</div>
-                                            <div style="font-size:15px; color:#000;">@Address</div>
+                                            <div style="font-size:15px; color:#000;">
+                                                @(string.IsNullOrWhiteSpace(Address) ? "No address" : Address)
+                                            </div>
                                         </td>
                                         <td style="padding:16px;" align="right">
                                             <div style="font-size:13px; color:#555;">Nationality</div>
@@ -216,17 +222,35 @@
                                 <div style="font-size:16px; font-weight:700; color:#000; padding-bottom:8px;">Price Summary</div>
                                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e5e7eb; border-radius:8px;">
                                     <tr>
-                                        <td style="padding:12px; font-size:14px; color:#000;">Trip price</td>
-                                        <td align="right" style="padding:12px; font-size:14px; color:#000;">@currency @total_amount</td>
+                                        <td style="padding:12px; font-size:14px; color:#000;">Trip Price</td>
+                                        <td align="right" style="padding:12px; font-size:14px; color:#000;">@currency @unitprice</td>
                                     </tr>
-                                   @*  <tr>
-                                        <td style="padding:12px; font-size:14px; color:#000;">Taxes & fees</td>
-                                        <td align="right" style="padding:12px; font-size:14px; color:#000;">@currency @fee</td>
+                                    @* <tr>
+                                        <td style="padding:12px; font-size:14px; color:#000;">Adults Subtotal</td>
+                                        <td align="right" style="padding:12px; font-size:14px; color:#000;">@currency @adult * @unitprice</td>
                                     </tr> *@
+                                    @if (childPrices > 0)
+                                    {
                                     <tr>
-                                        <td style="padding:12px; font-size:14px; color:#000;">Discount</td>
-                                        <td align="right" style="padding:12px; font-size:14px; color:#5599cb;">@Discount</td>
+                                        <td style="padding:12px; font-size:14px; color:#000;">Children's Subtotal</td>
+                                        <td align="right" style="padding:12px; font-size:14px; color:#000;">@currency @childPrices</td>
                                     </tr>
+                                    }
+                                    @if (total_extra_price > 0)
+                                    {
+                                        <tr>
+                                            <td style="padding:12px; font-size:14px; color:#000;">Extras Subtotal</td>
+                                            <td align="right" style="padding:12px; font-size:14px; color:#000;">@currency @total_extra_price</td>
+                                        </tr>
+                                    }
+                                   
+                                    @if (unitCount > 0)
+                                    {
+                                        <tr>
+                                            <td style="padding:12px; font-size:14px; color:#000;">Number of Units</td>
+                                            <td align="right" style="padding:12px; font-size:14px; color:#5599cb;">@unitCount</td>
+                                        </tr>
+                                    }
                                     <tr>
                                         <td style="padding:12px; font-size:15px; font-weight:700; color:#000; border-top:1px solid #e5e7eb;">Total</td>
                                         <td align="right" style="padding:12px; font-size:15px; font-weight:700; color:#000; border-top:1px solid #e5e7eb;">@currency @total_amount</td>

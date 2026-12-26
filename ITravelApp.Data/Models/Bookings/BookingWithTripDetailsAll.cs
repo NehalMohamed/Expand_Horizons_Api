@@ -65,6 +65,17 @@ namespace ITravelApp.Data.Models.Bookings
         public string? pickup_long { get; set; }
         public int? vehicle_id { get; set; }
         public decimal? route_price { get; set; }
+
+        public decimal? route_distance { get; set; }
+
+        public int? price_detail_id { get; set; }
+
+        public decimal? unit_price { get; set; }
+
+        public int? unit_count { get; set; }
+
+        public decimal? childs_price { get; set; }
+        public decimal? total_extra_price { get; set; }
         public List<TripsPickupResponse> pickups { get; set; }
         public List<BookingExtraCast>? extras { get; set; }
         public List<BookingExtraCast>? extras_obligatory { get; set; }
